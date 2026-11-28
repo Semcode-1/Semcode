@@ -86,4 +86,103 @@ class AppIT {
         assertTrue(errors.toString().contains("Database report failed"));
         assertFalse(errors.toString().contains(environment.get("DB_PASSWORD")));
     }
+
+
+    @Test
+    void continentReportReturnsOnlyAsianCountries() throws Exception {
+
+        try (Connection connection = DriverManager.getConnection(
+                System.getenv("DB_URL"),
+                System.getenv("DB_USER"),
+                System.getenv("DB_PASSWORD"))) {
+
+            var repository = new CountryRepository(connection);
+
+            var countries = repository.mostPopulousByContinent("Asia", 5);
+
+            assertEquals(5, countries.size());
+
+            assertTrue(countries.stream()
+                    .allMatch(country ->
+                            country.continent().equals("Asia")));
+
+            assertEquals("CHN", countries.get(0).code());
+
+            assertEquals(1_277_558_000L,
+                    countries.get(0).population());
+        }
+    }
+
+    @Test
+    void regionReportReturnsOnlyEasternAsianCountries() throws Exception {
+
+        try (Connection connection = DriverManager.getConnection(
+                System.getenv("DB_URL"),
+                System.getenv("DB_USER"),
+                System.getenv("DB_PASSWORD"))) {
+
+            var repository = new CountryRepository(connection);
+
+            var countries = repository.mostPopulousByRegion(
+                    "Eastern Asia", 5);
+
+            assertEquals(5, countries.size());
+
+            assertTrue(countries.stream()
+                    .allMatch(country ->
+                            country.region().equals("Eastern Asia")));
+
+            assertEquals("CHN", countries.get(0).code());
+        }
+    }
+
+
+    @Test
+    void cityReportFiltersByCountry() throws Exception {
+
+        try (Connection connection = DriverManager.getConnection(
+                System.getenv("DB_URL"),
+                System.getenv("DB_USER"),
+                System.getenv("DB_PASSWORD"))) {
+
+            var repository = new CityRepository(connection);
+
+            var cities = repository.mostPopulousByCountry("GBR", 5);
+
+            assertEquals(5, cities.size());
+
+            assertTrue(cities.stream()
+                    .allMatch(city ->
+                            city.countryCode().equals("GBR")));
+
+            assertEquals("London", cities.get(0).name());
+
+            assertEquals(7_285_000L,
+                    cities.get(0).population());
+        }
+    }
+
+    @Test
+    void cityReportFiltersByDistrict() throws Exception {
+
+        try (Connection connection = DriverManager.getConnection(
+                System.getenv("DB_URL"),
+                System.getenv("DB_USER"),
+                System.getenv("DB_PASSWORD"))) {
+
+            var repository = new CityRepository(connection);
+
+            var cities = repository.mostPopulousByDistrict("England", 5);
+
+            assertEquals(5, cities.size());
+
+            assertTrue(cities.stream()
+                    .allMatch(city ->
+                            city.district().equals("England")));
+
+            assertEquals("London", cities.get(0).name());
+        }
+    }
+
+
 }
