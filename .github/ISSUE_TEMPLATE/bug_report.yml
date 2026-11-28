@@ -1,0 +1,63 @@
+name: Bug Report
+description: Report a defect found during unit testing, integration testing, or report execution
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a defect. Please complete all fields below to assist with triage and resolution.
+
+  - type: dropdown
+    id: report-category
+    attributes:
+      label: Affected Report / Component
+      description: Select which report group or module is affected
+      options:
+        - Country Reports (1–6)
+        - City Reports (7–16)
+        - Capital City Reports (17–22)
+        - Population Breakdown & Totals (23–31)
+        - Language Report (32)
+        - Interactive CLI / Docker / CI Pipeline
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: Clear summary of the defect and which specific report ID is affected
+      placeholder: e.g., Report 15 throws an exception when Country is blank or null...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      description: Exact inputs, method calls, or CLI commands used to trigger the bug
+      value: |
+        1. Run report / test method:
+        2. Enter input parameters:
+        3. Observe error output:
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-vs-actual
+    attributes:
+      label: Expected vs. Actual Behaviour
+      description: What should happen vs. what actually happened
+      placeholder: Expected IllegalArgumentException, but NullPointerException was thrown.
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Where the bug occurred (e.g., JUnit 5 Maven Verify, Docker Compose, GitHub Actions CI)
+      placeholder: JDK 17 / Maven 3.9 / Docker Compose
+    validations:
+      required: false
