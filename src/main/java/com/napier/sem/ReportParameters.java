@@ -1,4 +1,3 @@
-
 package com.napier.sem;
 
 import java.sql.PreparedStatement;
@@ -9,7 +8,7 @@ import java.sql.SQLException;
  for SQL reports
 
  What this class accomplishes?
- It establishes one consistent mechanism for validating continent, region, country, district and N parameters.
+ It establishes one consistent mechanism for validating continent, region, country, district, city and N parameters.
  */
 public final class ReportParameters {
 
@@ -74,6 +73,16 @@ public final class ReportParameters {
 
         statement.setString(
                 index, validateText(value, "District")
+        );
+    }
+
+    public static void city(
+            PreparedStatement statement,
+            int index,
+            String value) throws SQLException {
+
+        statement.setString(
+                index, validateText(value, "City")
         );
     }
 
