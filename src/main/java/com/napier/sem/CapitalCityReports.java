@@ -114,15 +114,21 @@ public class CapitalCityReports {
                 statement.setObject(i + 1, parameters[i]);
             }
 
-            try (ResultSet results = statement.executeQuery()) {
-                while (results.next()) {
-                    List<String> row = new ArrayList<>();
+            ResultSet results = statement.executeQuery();
 
-                    row.add(results.getString("Name"));
-                    row.add(results.getString("Country"));
-                    row.add(String.valueOf(results.getLong("Population")));
+            if (results != null) {
+                try (results) {
+                    while (results.next()) {
+                        List<String> row = new ArrayList<>();
 
-                    rows.add(row);
+                        row.add(results.getString("Name"));
+                        row.add(results.getString("Country"));
+                        row.add(String.valueOf(
+                                results.getLong("Population")
+                        ));
+
+                        rows.add(row);
+                    }
                 }
             }
         }
