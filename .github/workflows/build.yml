@@ -61,6 +61,18 @@ jobs:
             sleep "$WAIT_TIME"
           done
 
+      - name: Generate JaCoCo coverage report
+        run: mvn --batch-mode --no-transfer-progress jacoco:report
+
+      - name: Verify JaCoCo report files
+        run: |
+          echo "Checking JaCoCo report..."
+          ls -la target/site/jacoco/
+          test -f target/site/jacoco/index.html
+          test -f target/site/jacoco/jacoco.csv
+          test -f target/site/jacoco/jacoco.xml
+          echo "JaCoCo report files verified."
+
       - name: Generate JaCoCo coverage badge
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: cicirello/jacoco-badge-generator@v2
@@ -86,7 +98,7 @@ jobs:
         with:
           name: jacoco-coverage-report
           path: target/site/jacoco/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
 
       - name: Run the executable JAR
