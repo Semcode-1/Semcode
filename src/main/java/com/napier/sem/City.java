@@ -1,12 +1,5 @@
-
 package com.napier.sem;
 
-/** Represents a city in the World database. */
-public record City(
-        int id,
-        String name,
-        String countryCode,
-        String district,
-        long population
-) {
+/** One city report row (Reports 7–16). */
+public record City(String name, String countryCode, String country, String district, long population) {
 }
