@@ -19,7 +19,7 @@ jobs:
   build:
     name: Build JAR and Docker image
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Check out source
@@ -33,8 +33,33 @@ jobs:
           cache: maven
           cache-dependency-path: pom.xml
 
-      - name: Build and test with Maven
-        run: mvn --batch-mode --no-transfer-progress clean verify
+      - name: Build and test with Maven (retry on HTTP 429)
+        shell: bash
+        run: |
+          set -o pipefail
+
+          for attempt in 1 2 3 4; do
+            echo "Maven build attempt $attempt of 4"
+
+            if mvn --batch-mode --no-transfer-progress -U clean verify 2>&1 | tee /tmp/maven-build.log; then
+              echo "Maven build successful."
+              exit 0
+            fi
+
+            if ! grep -qE '429|Too Many Requests' /tmp/maven-build.log; then
+              echo "Build failed for a reason other than HTTP 429."
+              exit 1
+            fi
+
+            if [ "$attempt" -eq 4 ]; then
+              echo "Maven Central continued returning HTTP 429."
+              exit 1
+            fi
+
+            WAIT_TIME=$((attempt * 20))
+            echo "Maven Central rate limited the request. Retrying in ${WAIT_TIME} seconds."
+            sleep "$WAIT_TIME"
+          done
 
       - name: Generate JaCoCo coverage badge
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
