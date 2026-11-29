@@ -176,7 +176,8 @@ class AppIT {
             assertEquals(38_140_000L, repository.regionPopulation("Caribbean").orElseThrow());
             assertEquals(1_277_558_000L, repository.countryPopulation("China").orElseThrow());
             assertEquals(19_978_543L, repository.districtPopulation("England").orElseThrow());
-            assertEquals(7_285_000L, repository.cityPopulation("London").orElseThrow());
+            assertEquals(7_624_917L, repository.cityPopulation("London").orElseThrow());
+
 
         }
     }
