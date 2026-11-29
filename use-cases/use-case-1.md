@@ -1,45 +1,65 @@
-Use Case 1: Countries by Population
-Goal in Context  
+# Use Case 1: Countries by Population
+
+| | |
+|---|---|
+| **Requirements covered** | R1 |
+| **Reports (menu options)** | 1 |
+| **User story** | #28 |
+| **Primary actor** | Researcher |
+| **Scope** | Population reporting system |
+| **Level** | Primary task |
+| **Schedule** | Release 1.0 |
+
+## Goal in Context
+
 As a researcher I want to view all countries in the world organised by population size so that I can identify the most and least populated nations.
 
-Scope  
-Population reporting system.
+## Reports in This Use Case
 
-Level  
-Primary task.
+| Requirement | Report | Input | Implemented by |
+|---|---|---|---|
+| R1 | All the countries in the world organised by largest population to smallest | none | `CountryRepository.allByPopulation()` |
 
-Preconditions  
-Database contains country population data.
+## Preconditions
 
-Success End Condition  
-Report of all countries ordered by population is available.
+- The World database is running and reachable by the application.
+- The `country`, `city` and `countrylanguage` tables are loaded.
 
-Failed End Condition  
-No report produced or query fails.
+## Success End Condition
 
-Primary Actor  
-Researcher.
+The researcher is shown a country report that matches the figures held in the database.
 
-Trigger  
-Researcher requests country population report.
+## Failed End Condition
 
-Main Success Scenario
+No report is produced and the researcher is told why (invalid input, no matching records, or the database is unavailable).
 
-Researcher selects “Countries by Population” report.
+## Trigger
 
-System connects to database.
+The researcher selects one of reports 1 from the menu, or passes the report number on the command line.
 
-System executes query to retrieve all countries ordered by population.
+## Main Success Scenario
 
-System formats results into report (Code, Name, Continent, Region, Population, Capital).
+1. The researcher selects the report.
+2. The system validates the input.
+3. The system queries the World database using a parameterised statement.
+4. The system orders the rows from the largest population to the smallest.
+5. The system displays the report with the columns: Code, Name, Continent, Region, Population, Capital.
 
-Report is displayed.
+## Extensions
 
-Extensions
+- **Database unavailable** – the system retries the connection, then reports the failure without exposing credentials.
+- **No data returned** – the system reports that no records are available.
 
-Database connection fails → error message.
+## Acceptance Criteria
 
-No data returned → “No records available.”
+- [ ] The report shows exactly these columns, in this order: Code, Name, Continent, Region, Population, Capital.
+- [ ] Rows are ordered by population, largest first; rows with equal populations appear in a stable order.
+- [ ] Every country in the database appears exactly once.
+- [ ] The Capital column shows the capital city's name, or `N/A` when the country has none.
+- [ ] Area names and N are bound as statement parameters; input is never concatenated into SQL.
 
-Schedule  
-Release 1.0.
+## Example
+
+```bash
+docker compose run --rm app "1" "" "5"   # Report 1
+```
