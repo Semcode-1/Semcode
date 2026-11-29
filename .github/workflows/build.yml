@@ -6,6 +6,19 @@ on:
   pull_request:
     branches: [master, develop, release, 'release/**']
   workflow_dispatch:
+    inputs:
+      report_number:
+        description: 'Report number to run (1-32)'
+        required: true
+        default: '4'
+      filter_value:
+        description: 'Continent, Region, Country, District, or City (leave blank if not needed)'
+        required: false
+        default: ''
+      top_n:
+        description: 'Top N limit (for Top N reports)'
+        required: false
+        default: '5'
 
 permissions:
   contents: read
@@ -52,7 +65,16 @@ jobs:
 
       - name: Run the executable JAR against MySQL
         timeout-minutes: 1
-        run: java -jar target/semcode.jar
+        run: java -jar target/semcode.jar "5"
+
+      - name: Run custom selected report (Manual GitHub Dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 1
+        run: |
+          java -jar target/semcode.jar \
+            "${{ github.event.inputs.report_number }}" \
+            "${{ github.event.inputs.filter_value }}" \
+            "${{ github.event.inputs.top_n }}"
 
       - name: Build the Docker image from source
         run: docker compose build app
