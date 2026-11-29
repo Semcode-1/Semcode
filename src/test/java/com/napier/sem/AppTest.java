@@ -62,4 +62,32 @@ class AppTest {
         var language = new LanguageReport("English", 347077867L, 5.71);
         assertEquals("English", language.language());
     }
+
+    @Test
+    void directSelectionRejectsInvalidReportNumbersAndLimits() {
+        for (String[] args : new String[][]{
+                {"33", "Africa", "5"}, {"abc", "Africa", "5"},
+                {"5", "Africa", "-1"}, {"5", "Africa", "not a number"},
+                {"5", "Africa", "5", "extra"}
+        }) {
+            var errors = new ByteArrayOutputStream();
+            assertEquals(1, App.run(args, Map.of(), System.out, new PrintStream(errors)));
+            assertTrue(errors.toString().contains("Configuration error:"));
+        }
+    }
+
+    @Test
+    void missingUserAndPasswordAreReportedWithoutLeakingOtherSettings() {
+        for (var environment : java.util.List.of(
+                Map.of("DB_URL", "private-url"),
+                Map.of("DB_URL", "private-url", "DB_USER", "user"),
+                Map.of("DB_URL", " "),
+                Map.of("DB_URL", "private-url", "DB_USER", "user", "DB_PASSWORD", " ")
+        )) {
+            var errors = new ByteArrayOutputStream();
+            assertEquals(1, App.run(new String[0], environment, System.out, new PrintStream(errors)));
+            assertTrue(errors.toString().contains("must be configured"));
+            assertFalse(errors.toString().contains("private-url"));
+        }
+    }
 }

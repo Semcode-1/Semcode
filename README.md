@@ -130,6 +130,39 @@ The workflow includes:
 
 The Maven verification process checks that the project compiles and passes both unit tests (`AppTest`, `PopulationReportTest`, `ReportParametersTest`) and live database integration tests (`AppIT`, `PopulationRepositoryIT`).
 
+`AppIntegrationTest` also runs every report through the existing selector, checks
+the interactive menu and validates error handling. `LanguageRepositoryIT` checks
+all five language totals and world percentages using independent calculations from
+the raw MySQL data, including rounding, non-official languages and large totals.
+These integration tests run during `mvn clean verify`, after the database is ready;
+`mvn test` runs the unit tests only.
+
+JaCoCo 0.8.13 collects both test phases into `target/site/jacoco/index.html`.
+The build requires at least **80% line coverage and 70% branch coverage**, without
+excluding production classes. GitHub Actions saves the HTML, XML and CSV reports
+and generated badges in the **jacoco-coverage-report** artifact, and uploads the
+combined XML report to Codecov using GitHub OIDC authentication. The same workflow
+applies on `develop` and `master` once this change is merged into each branch.
+
+### Verify Report 32
+
+The interactive menu is unchanged: select **32** for the five-language report.
+To run it directly from the project directory:
+
+```bash
+REPORT_NUMBER=32 TOP_N=5 docker compose up --build --abort-on-container-exit --exit-code-from app
+mkdir -p target
+docker compose logs --no-color --no-log-prefix app > target/report-32-compose.txt
+./scripts/verify-language-report.sh target/report-32-compose.txt
+```
+
+The check compares all five rows, speaker totals, percentages and order with the
+historical World dataset. It prints `PASS` only when the output matches. CI runs
+this check against both the packaged JAR and the Compose application, and stores
+the output in **report-execution-evidence**. A menu-only run does not pass.
+Other manual workflow selections remain available through the existing report,
+filter and Top N inputs.
+
 ## Releases
 
 The project has published the following releases:
