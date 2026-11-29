@@ -1,12 +1,11 @@
 # Semcode – Population Reporting System
 
 [![Master Build](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml?query=branch%3Amaster)
-
 [![Develop Build](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml/badge.svg?branch=develop)](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml?query=branch%3Adevelop)
-
-[![Latest Release](https://img.shields.io/github/v/release/Semcode-1/Semcode)](https://github.com/Semcode-1/Semcode/releases)
-
+[![Test Coverage](https://githubusercontent.com)](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml)
+[![Latest Release](https://shields.io)](https://github.com/Semcode-1/Semcode/releases)
 [![License](https://img.shields.io/github/license/Semcode-1/Semcode)](https://github.com/Semcode-1/Semcode/blob/master/LICENSE)
+
 ## Project Overview
 
 Semcode is a collaborative DevOps coursework project for SET09803. The project develops a Population Reporting System using the MySQL World database. It demonstrates software development, version control, continuous integration, containerisation, documentation and release management.
