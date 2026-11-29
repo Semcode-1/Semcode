@@ -59,6 +59,33 @@ class AppIT {
     }
 
     @Test
+void report4RunsNonInteractivelyWithoutWaitingForInput() {
+    var output = new java.io.ByteArrayOutputStream();
+    var errors = new java.io.ByteArrayOutputStream();
+
+    // Simulate GitHub Actions running without keyboard input.
+    var noInput = new java.io.ByteArrayInputStream(new byte[0]);
+
+    int exitCode = App.run(
+            new String[]{"4", "", "5"},
+            System.getenv(),
+            noInput,
+            new java.io.PrintStream(output),
+            new java.io.PrintStream(errors)
+    );
+
+    // The application must complete successfully.
+    assertEquals(0, exitCode, errors.toString());
+
+    // Report 4 must execute and display its results.
+    assertTrue(output.toString().contains("Top 5 countries by population:"));
+    assertTrue(output.toString().contains("CHN | China"));
+
+    // The interactive menu must never be displayed.
+    assertFalse(output.toString().contains("Select a report"));
+}
+
+    @Test
     void applicationPrintsDatabaseReport() {
         var output = new java.io.ByteArrayOutputStream();
         var errors = new java.io.ByteArrayOutputStream();
