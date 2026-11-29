@@ -2,6 +2,8 @@ package com.napier.sem;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -96,6 +98,18 @@ class CapitalCityRepositoryTest {
                 () -> assertTrue(repo.mostPopulousByContinent("Unknown", 5).isEmpty()),
                 () -> assertTrue(repo.mostPopulousByRegion("Unknown", 5).isEmpty())
         );
+    }
+
+    @Test
+    void reportMenuDisplaysMessageWhenCapitalCityFilterHasNoMatches() {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ReportMenu menu = new ReportMenu(
+                mockConnection(List.of()),
+                new PrintStream(output)
+        );
+
+        assertDoesNotThrow(() -> menu.runReport(21, "Atlantis", 10));
+        assertTrue(output.toString().contains("No matching capital cities found."));
     }
 
     // ==================== Invalid Input Validation Tests ====================
