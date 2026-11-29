@@ -7,6 +7,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AppTest {
+
     @Test
     void defaultsToFiveCountriesAndAcceptsCustomLimit() {
         assertEquals(5, App.parseLimit(new String[0]));
@@ -35,5 +36,30 @@ class AppTest {
         int result = App.run(new String[]{"0"}, Map.of(), System.out, new PrintStream(errors));
         assertEquals(1, result);
         assertTrue(errors.toString().contains("positive integer"));
+    }
+
+    @Test
+    void reportParametersRejectsNonPositiveLimit() {
+        assertEquals(5, ReportParameters.validateLimit(5));
+        assertThrows(IllegalArgumentException.class, () -> ReportParameters.validateLimit(0));
+        assertThrows(IllegalArgumentException.class, () -> ReportParameters.validateLimit(-10));
+    }
+
+    @Test
+    void recordsStoreExpectedFields() {
+        var country = new Country("DMA", "Dominica", "North America", "Caribbean", 71000L, "Roseau");
+        assertEquals("Roseau", country.capital());
+
+        var city = new City("Roseau", "DMA", "Dominica", "St George", 16243L);
+        assertEquals("DMA", city.countryCode());
+
+        var capital = new CapitalCity("Roseau", "Dominica", 16243L);
+        assertEquals(16243L, capital.population());
+
+        var breakdown = new PopulationBreakdown("Caribbean", 1000L, 400L, 40.0, 600L, 60.0);
+        assertEquals(40.0, breakdown.cityPercentage());
+
+        var language = new LanguageReport("English", 347077867L, 5.71);
+        assertEquals("English", language.language());
     }
 }

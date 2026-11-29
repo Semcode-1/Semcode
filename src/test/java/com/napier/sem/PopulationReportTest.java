@@ -1,4 +1,3 @@
-
 package com.napier.sem;
 
 import org.junit.jupiter.api.Test;
@@ -10,7 +9,7 @@ class PopulationReportTest {
     @Test
     void calculatesPopulationBreakdownCorrectly() {
 
-        PopulationReport report = PopulationReport.create(
+        PopulationBreakdown report = PopulationBreakdown.create(
                 "Europe",
                 10_000_000L,
                 6_000_000L
@@ -28,7 +27,7 @@ class PopulationReportTest {
     @Test
     void handlesZeroPopulation() {
 
-        PopulationReport report = PopulationReport.create(
+        PopulationBreakdown report = PopulationBreakdown.create(
                 "Empty Region", 0L, 0L
         );
 
@@ -41,7 +40,7 @@ class PopulationReportTest {
     void rejectsNullName() {
 
         assertThrows(IllegalArgumentException.class,
-                () -> PopulationReport.create(
+                () -> PopulationBreakdown.create(
                         null, 1000L, 500L
                 ));
     }
@@ -50,7 +49,7 @@ class PopulationReportTest {
     void rejectsEmptyName() {
 
         assertThrows(IllegalArgumentException.class,
-                () -> PopulationReport.create(
+                () -> PopulationBreakdown.create(
                         "", 1000L, 500L
                 ));
     }
@@ -59,7 +58,7 @@ class PopulationReportTest {
     void rejectsNegativePopulation() {
 
         assertThrows(IllegalArgumentException.class,
-                () -> PopulationReport.create(
+                () -> PopulationBreakdown.create(
                         "Europe", -1000L, 500L
                 ));
     }
@@ -68,7 +67,7 @@ class PopulationReportTest {
     void rejectsCityPopulationExceedingTotal() {
 
         assertThrows(IllegalArgumentException.class,
-                () -> PopulationReport.create(
+                () -> PopulationBreakdown.create(
                         "Europe", 1000L, 1500L
                 ));
     }
@@ -76,7 +75,7 @@ class PopulationReportTest {
     @Test
     void handlesPopulationBeyondIntegerRange() {
 
-        PopulationReport report = PopulationReport.create(
+        PopulationBreakdown report = PopulationBreakdown.create(
                 "Large Population",
                 5_000_000_000L,
                 3_000_000_000L

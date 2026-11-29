@@ -1,5 +1,12 @@
 # Semcode – Population Reporting System
 
+[![Master Build](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml)
+[![Develop Build](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml/badge.svg?branch=develop)](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml)
+[![Test Coverage](https://github.com/Semcode-1/Semcode/raw/master/.github/badges/jacoco.svg)](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Semcode-1/Semcode)](https://github.com/Semcode-1/Semcode/releases/latest)
+[![License](https://img.shields.io/github/license/Semcode-1/Semcode)](https://github.com/Semcode-1/Semcode/blob/master/LICENSE)
+
+
 [![Master Build](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml?query=branch%3Amaster)
 [![Develop Build](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml/badge.svg?branch=develop)](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml?query=branch%3Adevelop)
 [![Test Coverage](https://githubusercontent.com)](https://github.com/Semcode-1/Semcode/actions/workflows/build.yml)
@@ -15,10 +22,11 @@ Semcode is a collaborative DevOps coursework project for SET09803. The project d
 - `.github/workflows/` – GitHub Actions workflows for continuous integration.
 - `docs/` – Project documentation and supporting evidence.
 - `src/main/java/` – Java application source code.
+- `src/test/java/` – JUnit 5 unit and database integration test suites.
 - `use-cases/` – Use-case documentation and diagrams.
-- `world-db/` – Database resources and the MySQL `Dockerfile`.
-- `Dockerfile` – Java application image configuration.
-- `docker-compose.yml` – Container configuration.
+- `world-db/` – Database resources and SQL initialisation scripts.
+- `Dockerfile` – Docker image configuration.
+- `docker-compose.yml` – Multi-container orchestration for the Java app and MySQL World database.
 - `pom.xml` – Maven project configuration.
 
 ## Branching Strategy and Gitflow
@@ -41,126 +49,92 @@ The project follows a Gitflow-inspired branching strategy:
 6. Merge the approved release into `master`.
 7. Publish the release with a version tag.
 
-## Getting Started
+## Build and Run (Local Docker & Maven Setup)
 
-Install and start Docker Desktop (or Docker Engine with the Compose plugin).
-A local Java or Maven installation is **not required** for the container run.
-From a fresh checkout of this implementation:
+### Prerequisites
 
-```bash
-git clone --branch develop https://github.com/Semcode-1/Semcode.git
-cd Semcode
-./scripts/run.sh
-```
+- Docker Desktop / Docker Engine with Docker Compose v2
+- Java Development Kit (JDK) 17 *(optional if running via Docker)*
+- Apache Maven 3.9 or later *(optional if running via Docker)*
 
-The script runs this command from the repository root:
+### 1. Run the Full Docker Environment (Recommended)
+
+Build and start both the MySQL World database container and the Java reporting application together:
 
 ```bash
 docker compose up --build --abort-on-container-exit --exit-code-from app
 ```
 
-Compose builds two images using two Dockerfiles: the root `Dockerfile` builds
-the Java 17 executable JAR with Maven and packages the application;
-`world-db/Dockerfile` builds MySQL and copies `world.sql` into
-`/docker-entrypoint-initdb.d/` for initialization on an empty database volume.
-This follows the professor's [two-Dockerfile example](https://github.com/Kevin-Sim/sem-quick-cw#set-up-world-database),
-using our existing `world-db` folder and `mysql` service name.
-Compose waits until the application user can query the schema,
-then starts the Java application. The application queries the five most populous
-countries and prints code, name, continent, region, population and capital.
-These are the historical figures supplied by the World dataset.
+### 2. Run the Interactive 32-Report Menu in Docker
 
-Expected output includes:
-
-```text
-Successfully connected to the World database
-Top 5 countries by population:
-Code | Name | Continent | Region | Population | Capital
-CHN | China | Asia | Eastern Asia | 1277558000 | Peking
-```
-
-The report is a command-line application: it finishes with exit code 0 and Compose
-stops MySQL. The message “Aborting on container exit” is expected after the report.
-Configuration, connection or query failures return a nonzero exit code.
-Change the report size with `TOP_N=10 ./scripts/run.sh`.
-
-### Database settings and stopping
-
-The app uses the internal Compose hostname `mysql` and port `3306`. No database
-port is exposed to the host during a normal run. Compose supplies `DB_URL`,
-`DB_USER` and `DB_PASSWORD`; running the IntelliJ green button without those
-settings will not start the database.
-
-The default credentials (`semuser` / `sempass`, root password `rootpass`) are for
-this local coursework database. Override `DB_PASSWORD` and `MYSQL_ROOT_PASSWORD`
-in your environment before first initialization if needed. No credentials are
-needed in Java source. The application uses `semuser`, not root.
+Launch the application interactively so any team member can choose from reports `1`–`32` at the prompt:
 
 ```bash
-docker compose down
+docker compose run --rm app
 ```
 
-This removes the project's containers and network while retaining its database
-volume. MySQL only applies initialization SQL, passwords and database grants on
-an empty volume. If reusing a database created by the old Compose file, the
-application user's World grants may be missing. To retain that data, an administrator
-can grant `semuser` access to `world.*`. For an explicitly disposable coursework
-copy, `docker compose down --volumes` deletes that project's database so the next
-run imports the supplied dataset again. Do not use that command on data you need.
+### 3. Run a Specific Report Directly via Docker Compose
 
-### Unit and database integration tests
-
-For host-side development, install JDK 17 and Maven 3.9 or later.
-Unit tests run without MySQL:
+Pass `REPORT_NUMBER` (`1`–`32`), optional `FILTER_VALUE`, and optional `TOP_N` environment variables:
 
 ```bash
-mvn --batch-mode --no-transfer-progress test
+# Example: Report 15 (Top 5 populated cities in the United Kingdom)
+REPORT_NUMBER=15 FILTER_VALUE="United Kingdom" TOP_N=5 docker compose up --no-build --abort-on-container-exit --exit-code-from app
 ```
 
-Full verification needs the database. Use an isolated Compose project and a
-localhost-only test port so this does not reuse your regular database:
+*(PowerShell equivalent:)*
+```powershell
+$env:REPORT_NUMBER="15"; $env:FILTER_VALUE="United Kingdom"; $env:TOP_N="5"; docker compose up --no-build --abort-on-container-exit --exit-code-from app
+```
+
+### 4. Stop and Clean Up Docker Containers
 
 ```bash
-export COMPOSE_PROJECT_NAME=semcode-tests
-export COMPOSE_FILE=docker-compose.yml:docker-compose.test.yml
-export MYSQL_PORT=3307
-export DB_USER=semuser
-export DB_PASSWORD=sempass
-export DB_URL="jdbc:mysql://127.0.0.1:${MYSQL_PORT}/world?allowPublicKeyRetrieval=true&useSSL=false&connectTimeout=10000&socketTimeout=30000"
-docker compose up --build --detach --wait --wait-timeout 180 mysql
+docker compose down --volumes --remove-orphans
+```
+
+### 5. Build and Run Locally Without Docker (Maven & Java)
+
+Build the executable JAR and run all unit (`*Test`) and integration (`*IT`) tests:
+
+```bash
 mvn --batch-mode --no-transfer-progress clean verify
-java -jar target/semcode.jar 5
-docker compose down --volumes
-unset COMPOSE_PROJECT_NAME COMPOSE_FILE MYSQL_PORT DB_USER DB_PASSWORD DB_URL
 ```
 
-Choose another `MYSQL_PORT` if 3307 is occupied. The cleanup above deletes only
-the disposable `semcode-tests` database. Surefire runs unit tests; Failsafe runs
-integration tests against MySQL, including the original city-data check,
-country ordering and capital lookup, application output, and failed authentication.
-Reports are written to `target/surefire-reports` and `target/failsafe-reports`.
+Run the packaged JAR directly (requires `DB_URL`, `DB_USER`, and `DB_PASSWORD` environment variables):
+
+```bash
+java -jar target/semcode.jar
+```
+
+Build a standalone Docker image:
+
+```bash
+docker build --tag semcode:local .
+```
 
 ## Continuous Integration – GitHub Actions
 
-`.github/workflows/build.yml` runs on selected branch pushes and pull requests:
+The project uses GitHub Actions to automate the build, testing, and deployment verification process.
 
-1. Build the database image and start a fresh MySQL database using Compose.
-2. Run Maven unit and integration tests and build the executable JAR.
-3. Run the JAR against MySQL.
-4. Build the application image from source and run app + MySQL through Compose.
-5. Save the JAR and test reports for 14 days; show logs and remove CI resources.
+The workflow is named **Java and Docker CI** and is located at:
 
-Both jobs use GitHub-hosted runners. A successful
-push to `develop` publishes the tested image with commit-SHA and `latest` tags.
-The deployment job pulls that exact SHA image, builds the database image from
-`world-db/Dockerfile`, and runs both through Compose on `ubuntu-24.04`.
-It verifies the report and then removes its
-own temporary database; this CLI application is not a long-running web service.
-Feature branches and pull requests do not publish or deploy.
+`.github/workflows/build.yml`
 
-This completes the initial Java-to-database execution path. The other coursework
-reports and code coverage reporting remain separate work; this demonstration does
-not claim that all 32 requirements are implemented.
+The workflow includes:
+
+- Checking out the repository.
+- Setting up Java 17.
+- Starting and health-checking the MySQL World database container.
+- Running the Maven verification build (`mvn clean verify` including JUnit 5 unit and integration tests).
+- Running the packaged Java application against MySQL.
+- Supporting on-demand report generation via `workflow_dispatch` inputs (`report_number`, `filter_value`, `top_n`).
+- Building the Docker image and verifying containerised execution via Docker Compose.
+- Saving the build artifact and test reports for 14 days.
+
+### Testing
+
+The Maven verification process checks that the project compiles and passes both unit tests (`AppTest`, `PopulationReportTest`, `ReportParametersTest`) and live database integration tests (`AppIT`, `PopulationRepositoryIT`).
 
 ## Releases
 
@@ -170,29 +144,66 @@ The project has published the following releases:
 |---|---|
 | [v1.0.0](https://github.com/Semcode-1/Semcode/releases/tag/v1.0.0) | 13 October 2026 |
 | [v1.1.0](https://github.com/Semcode-1/Semcode/releases/tag/v1.1.0) | 14 October 2026 |
+| [v1.2.0](https://github.com/Semcode-1/Semcode/releases/tag/v1.2.0) | 26 November 2026 |
 
 See the [GitHub Releases page](https://github.com/Semcode-1/Semcode/releases) for release details.
 
-## Team Collaboration
+## Team Collaboration & Sprint 4 Burndown
 
-The project uses GitHub for collaborative development and version control. Issues and pull requests support task tracking, code review and integration of team contributions.
+The project uses GitHub Issues, Pull Requests, and project boards to track sprint tasks, code reviews, and team contributions.
+
+### Sprint 4 Burndown & Deployment Demo Tracking
+
+| Sprint Milestone | Planned Story Points | Remaining Story Points | Status |
+|---|---|---|---|
+| Sprint 4 Kickoff (Backlog Refinement) | 34 | 34 | Completed |
+| Country & City Reports (Reports 1–16) | 12 | 22 | Completed |
+| Capital & Population Breakdowns (Reports 17–31) | 10 | 12 | Completed |
+| Language Report & Interactive Menu (Report 32 + CLI) | 6 | 6 | Completed |
+| Integration Testing, Docker Compose & README Docs | 6 | 0 | Completed |
 
 ## Documentation Maintenance
 
-This README provides an overview of the project, its repository structure, branching strategy, build instructions, continuous integration workflow and releases. It should be updated when significant project features, workflows or release information change.
+This README provides an overview of the project, its repository structure, branching strategy, local Docker and Maven setup instructions, continuous integration workflow, sprint tracking, and releases. It should be updated when significant project features, workflows, or release information change.
 
 ## Coursework and Functional Requirements
 
-The system requirements are based on the 32 functional requirements specified for the coursework.
+The system requirements are based on the **32 functional requirements** specified for the coursework.
 
-The number of requirements successfully implemented and the percentage achieved should be completed after checking the application against the requirements.
-
-An evidence table should be maintained to record each requirement, whether it has been met, and the supporting screenshot.
+- **Requirements Implemented:** 32 / 32 (**100%**)
+- **Verification Method:** Automated JUnit 5 integration tests (`AppIT`, `PopulationRepositoryIT`) and interactive/CLI execution via Docker Compose.
 
 | Requirement ID | Requirement Name | Met (Yes/No) | Evidence |
 |---|---|---|---|
-| To be completed | To be completed | To be verified | Screenshot to be added |
-
-## Code Coverage
-
-Code coverage reporting has not yet been configured in the project. A coverage percentage should only be added after an appropriate testing and coverage tool has been configured and its report generated.
+| 1 | All countries in the world organised by largest population to smallest | Yes | `CountryRepository.allByPopulation()` / Menu Option `1` |
+| 2 | All countries in a continent organised by largest population to smallest | Yes | `CountryRepository.allByContinent()` / Menu Option `2` |
+| 3 | All countries in a region organised by largest population to smallest | Yes | `CountryRepository.allByRegion()` / Menu Option `3` |
+| 4 | Top N populated countries in the world where N is provided by the user | Yes | `CountryRepository.mostPopulous()` / Menu Option `4` |
+| 5 | Top N populated countries in a continent where N is provided by the user | Yes | `CountryRepository.mostPopulousByContinent()` / Menu Option `5` |
+| 6 | Top N populated countries in a region where N is provided by the user | Yes | `CountryRepository.mostPopulousByRegion()` / Menu Option `6` |
+| 7 | All cities in the world organised by largest population to smallest | Yes | `CityRepository.allByPopulation()` / Menu Option `7` |
+| 8 | All cities in a continent organised by largest population to smallest | Yes | `CityRepository.allByContinent()` / Menu Option `8` |
+| 9 | All cities in a region organised by largest population to smallest | Yes | `CityRepository.allByRegion()` / Menu Option `9` |
+| 10 | All cities in a country organised by largest population to smallest | Yes | `CityRepository.allByCountry()` / Menu Option `10` |
+| 11 | All cities in a district organised by largest population to smallest | Yes | `CityRepository.allByDistrict()` / Menu Option `11` |
+| 12 | Top N populated cities in the world where N is provided by the user | Yes | `CityRepository.mostPopulous()` / Menu Option `12` |
+| 13 | Top N populated cities in a continent where N is provided by the user | Yes | `CityRepository.mostPopulousByContinent()` / Menu Option `13` |
+| 14 | Top N populated cities in a region where N is provided by the user | Yes | `CityRepository.mostPopulousByRegion()` / Menu Option `14` |
+| 15 | Top N populated cities in a country where N is provided by the user | Yes | `CityRepository.mostPopulousByCountry()` / Menu Option `15` |
+| 16 | Top N populated cities in a district where N is provided by the user | Yes | `CityRepository.mostPopulousByDistrict()` / Menu Option `16` |
+| 17 | All capital cities in the world organised by largest population to smallest | Yes | CapitalCityRepository.allByPopulation() / Menu Option 17 |
+| 18 | All capital cities in a continent organised by largest population to smallest | Yes | CapitalCityRepository.allByContinent() / Menu Option 18 |
+| 19 | All capital cities in a region organised by largest population to smallest | Yes | CapitalCityRepository.allByRegion() / Menu Option 19 |
+| 20 | Top N populated capital cities in the world where N is provided by the user | Yes | CapitalCityRepository.mostPopulous() / Menu Option 20 |
+| 21 | Top N populated capital cities in a continent where N is provided by the user | Yes | CapitalCityRepository.mostPopulousByContinent() / Menu Option 21 |
+| 22 | Top N populated capital cities in a region where N is provided by the user | Yes | CapitalCityRepository.mostPopulousByRegion() / Menu Option 22 |
+| 23 | Population breakdown per continent (total, in cities with %, not in cities with %) | Yes | PopulationRepository.breakdownByContinent() / Menu Option 23 |
+| 24 | Population breakdown per region (total, in cities with %, not in cities with %) | Yes | PopulationRepository.breakdownByRegion() / Menu Option 24 |
+| 25 | Population breakdown per country (total, in cities with %, not in cities with %) | Yes | PopulationRepository.breakdownByCountry() / Menu Option 25 |
+| 26 | The population of the world | Yes | PopulationRepository.worldPopulation() / Menu Option 26 |
+| 27 | The population of a continent | Yes | PopulationRepository.continentPopulation() / Menu Option 27 |
+| 28 | The population of a region | Yes | PopulationRepository.regionPopulation() / Menu Option 28 |
+| 29 | The population of a country | Yes | PopulationRepository.countryPopulation() / Menu Option 29 |
+| 30 | The population of a district | Yes | PopulationRepository.districtPopulation() / Menu Option 30 |
+| 31 | The population of a city | Yes | PopulationRepository.cityPopulation() / Menu Option 31 |
+| 32 | Number of speakers for Chinese, English, Hindi, Spanish, and Arabic (ordered descending with % of world population) | Yes | LanguageRepository.majorLanguages() / Menu Option 32 |

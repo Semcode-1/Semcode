@@ -1,4 +1,3 @@
-
 package com.napier.sem;
 
 import org.junit.jupiter.api.AfterAll;
@@ -41,7 +40,7 @@ class PopulationRepositoryIT {
     // Report 23
     @Test
     void continentBreakdownReturnsCorrectPopulation() throws SQLException {
-        PopulationReport report =
+        PopulationBreakdown report =
                 repository.continentBreakdown("Asia").orElseThrow();
 
         assertEquals("Asia", report.name());
@@ -59,7 +58,7 @@ class PopulationRepositoryIT {
     // Report 24
     @Test
     void regionBreakdownReturnsCorrectPopulation() throws SQLException {
-        PopulationReport report =
+        PopulationBreakdown report =
                 repository.regionBreakdown("Eastern Asia").orElseThrow();
 
         assertEquals("Eastern Asia", report.name());
@@ -73,7 +72,7 @@ class PopulationRepositoryIT {
     // Report 25
     @Test
     void countryBreakdownReturnsCorrectPopulation() throws SQLException {
-        PopulationReport report =
+        PopulationBreakdown report =
                 repository.countryBreakdown("GBR").orElseThrow();
 
         assertEquals("United Kingdom", report.name());
