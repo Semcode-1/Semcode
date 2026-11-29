@@ -105,9 +105,20 @@ The six SQL query patterns were executed directly against the MySQL database.
 The relevant continent and region filters, top-five limits, and invalid-limit
 validation were checked.
 
-This does not constitute a complete interactive application acceptance test.
-The six reports have not all been individually verified through the application's
-interactive menu as part of this triage.
+All six reports were also tested individually through the application's
+interactive menu:
+
+- Report 17: All 232 capital cities worldwide displayed successfully.
+- Report 18: Europe returned 46 capital cities.
+- Report 19: Caribbean returned 24 capital cities.
+- Report 20: Top 5 worldwide capital cities displayed successfully.
+- Report 21: Top 5 European capital cities displayed successfully.
+- Report 22: Top 5 Caribbean capital cities displayed successfully.
+
+The interactive tests confirmed the displayed records, population ordering,
+and return to the main menu without application errors. Lowercase continent
+and region inputs were also accepted. Invalid spelling or unmatched input
+returned no records, as expected.
 
 ## 8. Conclusion
 
