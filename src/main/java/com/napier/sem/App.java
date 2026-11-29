@@ -31,27 +31,33 @@ public class App {
                    InputStream in, PrintStream out, PrintStream err) {
 
         try {
-            // Validate CLI arguments up front before connecting to the database.
+            // Trim trailing blank arguments (from unset Docker Compose env vars) so empty defaults open the 32-report menu.
+            int effectiveLength = args.length;
+            while (effectiveLength > 0 && (args[effectiveLength - 1] == null || args[effectiveLength - 1].isBlank())) {
+                effectiveLength--;
+            }
+
             Integer singleArgLimit = null;
             Integer directReportId = null;
             String directFilter = null;
             int directLimit = 5;
 
-            if (args.length == 1) {
-                singleArgLimit = parseLimit(args);
-            } else if (args.length >= 2) {
-                if (args.length > 3) {
+            if (effectiveLength == 1) {
+                // Single argument: e.g., "5" (AppIT backwards-compatibility) -> Top N countries (Report 4)
+                singleArgLimit = parseLimit(new String[]{args});
+            } else if (effectiveLength >= 2) {
+                if (effectiveLength > 3) {
                     throw new IllegalArgumentException(
                             "Usage: java -jar semcode.jar [<reportNumber> <filter> [limit]]"
                     );
                 }
-                directReportId = parsePositiveInt(args[0], "Report number");
+                directReportId = parsePositiveInt(args, "Report number");
                 if (directReportId > 32) {
                     throw new IllegalArgumentException("Report number must be between 1 and 32");
                 }
-                directFilter = args[1].isBlank() ? null : args[1].trim();
-                if (args.length == 3 && !args[2].isBlank()) {
-                    directLimit = parsePositiveInt(args[2], "Top N limit");
+                directFilter = args.isBlank() ? null : args.trim();
+                if (effectiveLength == 3 && !args.isBlank()) {
+                    directLimit = parsePositiveInt(args, "Top N limit");
                 }
             }
 
@@ -68,13 +74,13 @@ public class App {
                 ReportMenu menu = new ReportMenu(connection, out);
 
                 if (singleArgLimit != null) {
-                    // Backwards-compatible mode (Docker Compose default & AppIT): runs Report 4.
+                    // Backwards-compatible mode (AppIT "5"): runs Report 4.
                     menu.runReport(4, null, singleArgLimit);
                 } else if (directReportId != null) {
-                    // Direct report selection mode (for GitHub Actions workflow_dispatch or CLI).
+                    // Direct report selection mode (for GitHub Actions workflow_dispatch or Docker Compose overrides).
                     menu.runReport(directReportId, directFilter, directLimit);
                 } else {
-                    // Interactive menu mode when launched with no arguments in IntelliJ.
+                    // Default mode (0 arguments or blank Docker defaults): shows the 32-report interactive menu.
                     menu.runInteractive(new Scanner(in));
                 }
 
@@ -169,7 +175,7 @@ public class App {
 
         try {
             int limit = args.length == 0
-                    ? 5 : Integer.parseInt(args[0]);
+                    ? 5 : Integer.parseInt(args);
 
             if (limit > 0) {
                 return limit;

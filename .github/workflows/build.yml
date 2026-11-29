@@ -65,7 +65,7 @@ jobs:
 
       - name: Run the executable JAR against MySQL
         timeout-minutes: 1
-        run: java -jar target/semcode.jar "5"
+        run: java -jar target/semcode.jar
 
       - name: Run custom selected report (Manual GitHub Dispatch)
         if: github.event_name == 'workflow_dispatch'
