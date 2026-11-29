@@ -5,6 +5,8 @@ import java.io.PrintStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
@@ -31,10 +33,13 @@ public class App {
                    InputStream in, PrintStream out, PrintStream err) {
 
         try {
-            // Trim trailing blank arguments (from unset Docker Compose env vars) so empty defaults open the 32-report menu.
-            int effectiveLength = args.length;
-            while (effectiveLength > 0 && (args[effectiveLength - 1] == null || args[effectiveLength - 1].isBlank())) {
-                effectiveLength--;
+            // Convert args to a trimmed list without trailing blanks (from unset Docker Compose env vars).
+            List<String> cleanArgs = new ArrayList<>();
+            for (String arg : args) {
+                cleanArgs.add(arg == null ? "" : arg.trim());
+            }
+            while (!cleanArgs.isEmpty() && cleanArgs.get(cleanArgs.size() - 1).isEmpty()) {
+                cleanArgs.remove(cleanArgs.size() - 1);
             }
 
             Integer singleArgLimit = null;
@@ -42,22 +47,22 @@ public class App {
             String directFilter = null;
             int directLimit = 5;
 
-            if (effectiveLength == 1) {
+            if (cleanArgs.size() == 1) {
                 // Single argument: e.g., "5" (AppIT backwards-compatibility) -> Top N countries (Report 4)
-                singleArgLimit = parseLimit(new String[]{args});
-            } else if (effectiveLength >= 2) {
-                if (effectiveLength > 3) {
+                singleArgLimit = parsePositiveInt(cleanArgs.get(0), "The number of countries");
+            } else if (cleanArgs.size() >= 2) {
+                if (cleanArgs.size() > 3) {
                     throw new IllegalArgumentException(
                             "Usage: java -jar semcode.jar [<reportNumber> <filter> [limit]]"
                     );
                 }
-                directReportId = parsePositiveInt(args, "Report number");
+                directReportId = parsePositiveInt(cleanArgs.get(0), "Report number");
                 if (directReportId > 32) {
                     throw new IllegalArgumentException("Report number must be between 1 and 32");
                 }
-                directFilter = args.isBlank() ? null : args.trim();
-                if (effectiveLength == 3 && !args.isBlank()) {
-                    directLimit = parsePositiveInt(args, "Top N limit");
+                directFilter = cleanArgs.get(1).isEmpty() ? null : cleanArgs.get(1);
+                if (cleanArgs.size() == 3 && !cleanArgs.get(2).isEmpty()) {
+                    directLimit = parsePositiveInt(cleanArgs.get(2), "Top N limit");
                 }
             }
 
@@ -173,20 +178,11 @@ public class App {
             );
         }
 
-        try {
-            int limit = args.length == 0
-                    ? 5 : Integer.parseInt(args);
-
-            if (limit > 0) {
-                return limit;
-            }
-        } catch (NumberFormatException ignored) {
-            // Invalid report sizes receive the message below.
+        if (args.length == 0) {
+            return 5;
         }
 
-        throw new IllegalArgumentException(
-                "The number of countries must be a positive integer"
-        );
+        return parsePositiveInt(args[0], "The number of countries");
     }
 
     private static int parsePositiveInt(String raw, String fieldName) {
