@@ -164,14 +164,18 @@ public class ReportMenu {
         }
     }
 
-    private void printCapitalCities(String title, List<CapitalCity> capitals) throws SQLException {
-        if (capitals.isEmpty()) {
-            throw new SQLException("The capital city report returned no rows");
-        }
+    private void printCapitalCities(String title, List<CapitalCity> capitals) {
         out.println(title);
         out.println("Name | Country | Population");
+
+        if (capitals.isEmpty()) {
+            out.println("No matching capital cities found.");
+            return;
+        }
+
         for (CapitalCity capital : capitals) {
-            out.printf("%s | %s | %d%n", capital.name(), capital.country(), capital.population());
+            out.printf("%s | %s | %d%n",
+                    capital.name(), capital.country(), capital.population());
         }
     }
 
