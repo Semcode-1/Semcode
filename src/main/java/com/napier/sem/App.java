@@ -8,7 +8,7 @@ import java.sql.SQLException;
 import java.util.Map;
 import java.util.Scanner;
 
-/* Runs World population reports via CLI arguments or an interactive menu. */
+/* Runs World population reports via CLI arguments, GitHub workflow inputs, or an interactive menu. */
 public class App {
 
     private static final int MAX_CONNECTION_ATTEMPTS = 10;
@@ -31,8 +31,29 @@ public class App {
                    InputStream in, PrintStream out, PrintStream err) {
 
         try {
-            // Validate CLI argument up front if provided (keeps AppTest & AppIT behavior intact).
-            Integer cliLimit = args.length > 0 ? parseLimit(args) : null;
+            // Validate CLI arguments up front before connecting to the database.
+            Integer singleArgLimit = null;
+            Integer directReportId = null;
+            String directFilter = null;
+            int directLimit = 5;
+
+            if (args.length == 1) {
+                singleArgLimit = parseLimit(args);
+            } else if (args.length >= 2) {
+                if (args.length > 3) {
+                    throw new IllegalArgumentException(
+                            "Usage: java -jar semcode.jar [<reportNumber> <filter> [limit]]"
+                    );
+                }
+                directReportId = parsePositiveInt(args[0], "Report number");
+                if (directReportId > 32) {
+                    throw new IllegalArgumentException("Report number must be between 1 and 32");
+                }
+                directFilter = args[1].isBlank() ? null : args[1].trim();
+                if (args.length == 3 && !args[2].isBlank()) {
+                    directLimit = parsePositiveInt(args[2], "Top N limit");
+                }
+            }
 
             String url = required(environment, "DB_URL");
             String user = required(environment, "DB_USER");
@@ -46,11 +67,14 @@ public class App {
 
                 ReportMenu menu = new ReportMenu(connection, out);
 
-                if (cliLimit != null) {
-                    // Non-interactive mode (Docker Compose & AppIT): runs Report 4 with cliLimit.
-                    menu.runReport(4, null, cliLimit);
+                if (singleArgLimit != null) {
+                    // Backwards-compatible mode (Docker Compose default & AppIT): runs Report 4.
+                    menu.runReport(4, null, singleArgLimit);
+                } else if (directReportId != null) {
+                    // Direct report selection mode (for GitHub Actions workflow_dispatch or CLI).
+                    menu.runReport(directReportId, directFilter, directLimit);
                 } else {
-                    // Interactive mode when launched with no arguments in IntelliJ.
+                    // Interactive menu mode when launched with no arguments in IntelliJ.
                     menu.runInteractive(new Scanner(in));
                 }
 
@@ -157,6 +181,17 @@ public class App {
         throw new IllegalArgumentException(
                 "The number of countries must be a positive integer"
         );
+    }
+
+    private static int parsePositiveInt(String raw, String fieldName) {
+        try {
+            int value = Integer.parseInt(raw.trim());
+            if (value > 0) {
+                return value;
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        throw new IllegalArgumentException(fieldName + " must be a positive integer");
     }
 
     private static String required(
