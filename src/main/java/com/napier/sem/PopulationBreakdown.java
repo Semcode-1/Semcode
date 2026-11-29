@@ -16,17 +16,18 @@ public record PopulationBreakdown(
         if (totalPopulation < 0 || cityPopulation < 0) {
             throw new IllegalArgumentException("Population values must not be negative");
         }
+        if (cityPopulation > totalPopulation) {
+            throw new IllegalArgumentException("City population cannot exceed total population");
+        }
 
-        // Clamp city population to total population to handle real-world dataset anomalies (e.g., Gibraltar).
-        long boundedCityPopulation = Math.min(cityPopulation, totalPopulation);
-        long nonCityPopulation = totalPopulation - boundedCityPopulation;
-        double cityPercentage = totalPopulation > 0 ? (boundedCityPopulation * 100.0) / totalPopulation : 0.0;
+        long nonCityPopulation = totalPopulation - cityPopulation;
+        double cityPercentage = totalPopulation > 0 ? (cityPopulation * 100.0) / totalPopulation : 0.0;
         double nonCityPercentage = totalPopulation > 0 ? (nonCityPopulation * 100.0) / totalPopulation : 0.0;
 
         return new PopulationBreakdown(
                 name.trim(),
                 totalPopulation,
-                boundedCityPopulation,
+                cityPopulation,
                 cityPercentage,
                 nonCityPopulation,
                 nonCityPercentage
