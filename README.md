@@ -15,6 +15,7 @@ Semcode is a collaborative DevOps coursework project for SET09803. The project d
 
 - `.github/workflows/` – GitHub Actions workflows for continuous integration.
 - `docs/` – Project documentation and supporting evidence.
+- `scripts/` – Helper scripts: `run.sh` starts the full environment and `smoke-test.sh` verifies a deployed database.
 - `src/main/java/` – Java application source code.
 - `src/test/java/` – JUnit 5 unit and database integration test suites.
 - `use-cases/` – Use-case specifications for the 32 requirements.
@@ -44,6 +45,12 @@ The project follows a Gitflow-inspired branching strategy:
 7. Publish the release with a version tag.
 
 ## Build and Run (Local Docker & Maven Setup)
+
+This section is a quick start. The full instructions are in the guides:
+
+- [Setup Guide](docs/SETUP_GUIDE.md) – install, configure and run on your own machine, with troubleshooting.
+- [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) – how the application is built, published, deployed and verified.
+- [Testing Guide](docs/TESTING_GUIDE.md) – test levels, how to run them and how to add tests.
 
 ### Prerequisites
 
@@ -128,7 +135,9 @@ The workflow includes:
 
 ### Testing
 
-The Maven verification process checks that the project compiles and passes both unit tests (`AppTest`, `PopulationReportTest`, `ReportParametersTest`) and live database integration tests (`AppIT`, `PopulationRepositoryIT`).
+The Maven verification process checks that the project compiles and passes both the unit tests (`AppTest`, `ReportParametersTest`, `CountryRepositoryTest`, `CityRepositoryTest`, `CapitalCityRepositoryTest`, `PopulationReportTest`) and the live database integration tests (`AppIT`, `CityRepositoryIT`, `PopulationRepositoryIT`). See the [Testing Guide](docs/TESTING_GUIDE.md).
+
+A deployed database can be checked with `./scripts/smoke-test.sh`, which runs 25 integrity checks across the `country`, `city` and `countrylanguage` tables. The results are recorded in the [Deployment Guide](docs/DEPLOYMENT_GUIDE.md#4-verify-the-deployment).
 
 ## Releases
 
@@ -165,7 +174,7 @@ This README provides an overview of the project, its repository structure, branc
 The system requirements are based on the **32 functional requirements** specified for the coursework.
 
 - **Requirements Implemented:** 32 / 32 (**100%**)
-- **Verification Method:** Automated JUnit 5 integration tests (`AppIT`, `PopulationRepositoryIT`) and interactive/CLI execution via Docker Compose.
+- **Verification Method:** Automated JUnit 5 unit and integration tests (see the [Testing Guide](docs/TESTING_GUIDE.md)) and interactive/CLI execution via Docker Compose.
 - **Use Cases:** [10 use-case specifications](use-cases/README.md) covering all 32 requirements, with acceptance criteria.
 - **UML:** [use-case diagram](docs/UML/use-case-diagram.png), [class diagram](docs/UML/class-diagram.png) and [behavioural diagram](docs/UML/behavioural-diagram.png). The editable draw.io sources (`.drawio`) are alongside each image in `docs/UML/`.
 - **Traceability:** the [Requirement Traceability Matrix](docs/REQUIREMENTS_TRACEABILITY.md) links each requirement to its user story, use case, code, tests and screenshot.
