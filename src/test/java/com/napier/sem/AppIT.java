@@ -71,6 +71,27 @@ class AppIT {
     }
 
     @Test
+    void continentReportWithoutFilterUsesDefaultInsteadOfFailing() {
+        var output = new java.io.ByteArrayOutputStream();
+        var errors = new java.io.ByteArrayOutputStream();
+        int exit = App.run(new String[]{"2", "", "5"}, System.getenv(),
+                new java.io.PrintStream(output), new java.io.PrintStream(errors));
+        assertEquals(0, exit, errors.toString());
+        assertTrue(output.toString().contains("All countries in Europe by population:"));
+        assertTrue(errors.toString().contains("using default continent"));
+    }
+
+    @Test
+    void blankFilterAndLimitStillSelectTheRequestedReport() {
+        var output = new java.io.ByteArrayOutputStream();
+        var errors = new java.io.ByteArrayOutputStream();
+        int exit = App.run(new String[]{"17", "", ""}, System.getenv(),
+                new java.io.PrintStream(output), new java.io.PrintStream(errors));
+        assertEquals(0, exit, errors.toString());
+        assertTrue(output.toString().contains("All capital cities in the world by population:"));
+    }
+
+    @Test
     void databaseAuthenticationFailureIsNotReportedAsSuccess() {
         var environment = new java.util.HashMap<>(System.getenv());
         environment.put("DB_PASSWORD", "deliberately-incorrect-integration-test-password");

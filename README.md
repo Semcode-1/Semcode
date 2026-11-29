@@ -88,6 +88,16 @@ REPORT_NUMBER=15 FILTER_VALUE="United Kingdom" TOP_N=5 docker compose up --no-bu
 $env:REPORT_NUMBER="15"; $env:FILTER_VALUE="United Kingdom"; $env:TOP_N="5"; docker compose up --no-build --abort-on-container-exit --exit-code-from app
 ```
 
+If a report needs an area and `FILTER_VALUE` is blank, the application uses a default instead of failing and says so in its log. Set an environment variable on the `app` service (or in the shell when running the JAR) to change a default:
+
+| Reports | Area | Default | Environment variable |
+|---|---|---|---|
+| 2, 5, 8, 13, 18, 21, 27 | Continent | Europe | `DEFAULT_CONTINENT` |
+| 3, 6, 9, 14, 19, 22, 28 | Region | Caribbean | `DEFAULT_REGION` |
+| 10, 15, 29 | Country | United Kingdom | `DEFAULT_COUNTRY` |
+| 11, 16, 30 | District | England | `DEFAULT_DISTRICT` |
+| 31 | City | Edinburgh | `DEFAULT_CITY` |
+
 ### 4. Stop and Clean Up Docker Containers
 
 ```bash
