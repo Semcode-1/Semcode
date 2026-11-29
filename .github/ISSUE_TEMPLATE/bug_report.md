@@ -4,6 +4,7 @@ about: Report a bug or unexpected behaviour in the Semcode application
 title: "[BUG] "
 labels: bug
 assignees: ''
+
 ---
 
 ## Describe the Bug
