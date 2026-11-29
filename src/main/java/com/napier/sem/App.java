@@ -47,10 +47,12 @@ public class App {
             String directFilter = null;
             int directLimit = 5;
 
-            if (cleanArgs.size() == 1) {
+            if (args.length == 1 && cleanArgs.size() == 1) {
                 // Single argument: e.g., "5" (AppIT backwards-compatibility) -> Top N countries (Report 4)
                 singleArgLimit = parsePositiveInt(cleanArgs.get(0), "The number of countries");
-            } else if (cleanArgs.size() >= 2) {
+            } else if (!cleanArgs.isEmpty()) {
+                // Two or three arguments were passed, even if the filter and limit are blank
+                // (e.g. "17" "" "" from Docker Compose): the first one is always the report number.
                 if (cleanArgs.size() > 3) {
                     throw new IllegalArgumentException(
                             "Usage: java -jar semcode.jar [<reportNumber> <filter> [limit]]"
@@ -60,10 +62,13 @@ public class App {
                 if (directReportId > 32) {
                     throw new IllegalArgumentException("Report number must be between 1 and 32");
                 }
-                directFilter = cleanArgs.get(1).isEmpty() ? null : cleanArgs.get(1);
+                if (cleanArgs.size() >= 2 && !cleanArgs.get(1).isEmpty()) {
+                    directFilter = cleanArgs.get(1);
+                }
                 if (cleanArgs.size() == 3 && !cleanArgs.get(2).isEmpty()) {
                     directLimit = parsePositiveInt(cleanArgs.get(2), "Top N limit");
                 }
+                directFilter = resolveFilter(directReportId, directFilter, environment, err);
             }
 
             String url = required(environment, "DB_URL");
@@ -169,6 +174,48 @@ public class App {
             connection.close();
             err.println("Database connection closed successfully");
         }
+    }
+
+    /**
+     * Returns the filter to use for a directly selected report. Non-interactive runs (CI,
+     * Docker Compose) cannot be prompted, so a report that needs an area but was given none
+     * falls back to a default, which can be overridden with an environment variable.
+     */
+    static String resolveFilter(int reportId, String filter,
+                                Map<String, String> environment, PrintStream err) {
+        if (filter != null && !filter.isBlank()) {
+            return filter;
+        }
+
+        String kind;
+        String variable;
+        String fallback;
+        switch (reportId) {
+            case 2, 5, 8, 13, 18, 21, 27 -> {
+                kind = "continent"; variable = "DEFAULT_CONTINENT"; fallback = "Europe";
+            }
+            case 3, 6, 9, 14, 19, 22, 28 -> {
+                kind = "region"; variable = "DEFAULT_REGION"; fallback = "Caribbean";
+            }
+            case 10, 15, 29 -> {
+                kind = "country"; variable = "DEFAULT_COUNTRY"; fallback = "United Kingdom";
+            }
+            case 11, 16, 30 -> {
+                kind = "district"; variable = "DEFAULT_DISTRICT"; fallback = "England";
+            }
+            case 31 -> {
+                kind = "city"; variable = "DEFAULT_CITY"; fallback = "Edinburgh";
+            }
+            default -> {
+                return null;
+            }
+        }
+
+        String configured = environment.get(variable);
+        String value = configured == null || configured.isBlank() ? fallback : configured.trim();
+        err.println("No " + kind + " was supplied for report " + reportId
+                + "; using default " + kind + " \"" + value + "\" (set " + variable + " to change it)");
+        return value;
     }
 
     static int parseLimit(String[] args) {
