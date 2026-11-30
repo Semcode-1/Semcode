@@ -191,6 +191,7 @@ The project has published the following releases:
 | [v1.0.0](https://github.com/Semcode-1/Semcode/releases/tag/v1.0.0) | 13 October 2026 |
 | [v1.1.0](https://github.com/Semcode-1/Semcode/releases/tag/v1.1.0) | 14 October 2026 |
 | [v1.2.0](https://github.com/Semcode-1/Semcode/releases/tag/v1.2.0) | 26 November 2026 |
+| [v1.3.0](https://github.com/Semcode-1/Semcode/releases/tag/v1.3.0) | 29 November 2026 |
 
 See the [GitHub Releases page](https://github.com/Semcode-1/Semcode/releases) for release details.
 
