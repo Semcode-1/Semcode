@@ -31,6 +31,14 @@
             <version>8.4.0</version>
         </dependency>
 
+       <!-- Mockito: Mock objects for unit testing -->
+       <dependency>
+         <groupId>org.mockito</groupId>
+         <artifactId>mockito-core</artifactId>
+         <version>5.18.0</version>
+         <scope>test</scope>
+       </dependency>
+
     </dependencies>
 
 
@@ -43,26 +51,6 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.16.0</version>
             </plugin>
-<!-- JaCoCo Code Coverage Plugin -->
-<plugin>
-    <groupId>org.jacoco</groupId>
-    <artifactId>jacoco-maven-plugin</artifactId>
-    <version>0.8.13</version>
-    <executions>
-        <execution>
-            <goals>
-                <goal>prepare-agent</goal>
-            </goals>
-        </execution>
-        <execution>
-            <id>generate-code-coverage-report</id>
-            <phase>verify</phase>
-            <goals>
-                <goal>report</goal>
-            </goals>
-        </execution>
-    </executions>
-</plugin>
 
             <plugin>
                      <groupId>org.apache.maven.plugins</groupId>
