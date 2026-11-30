@@ -184,7 +184,9 @@ filter and Top N inputs.
 
 ## Releases
 
-The project has published the following releases:
+## Releases
+T
+he project has published the following releases:
 
 | Version | Release Date |
 |---|---|
