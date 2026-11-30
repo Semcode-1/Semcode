@@ -42,6 +42,9 @@ jobs:
       DB_USER: semuser
       DB_PASSWORD: ci_test_password
       MYSQL_ROOT_PASSWORD: ci_root_password
+      REPORT_NUMBER: '4'
+      FILTER_VALUE: ''
+      TOP_N: '5'
 
     steps:
       - name: Check out source
@@ -65,7 +68,7 @@ jobs:
 
       - name: Run the executable JAR against MySQL
         timeout-minutes: 1
-        run: java -jar target/semcode.jar
+        run: java -jar target/semcode.jar 4 "" 5
 
       - name: Run custom selected report (Manual GitHub Dispatch)
         if: github.event_name == 'workflow_dispatch'
@@ -139,6 +142,9 @@ jobs:
     env:
       # Every deployment verifies a fresh database without touching another run.
       COMPOSE_PROJECT_NAME: semcode-deploy-${{ github.run_id }}-${{ github.run_attempt }}
+      REPORT_NUMBER: '4'
+      FILTER_VALUE: ''
+      TOP_N: '5'
     steps:
       - name: Check out Compose and database files
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
