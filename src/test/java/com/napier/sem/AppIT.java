@@ -224,11 +224,32 @@ void report4RunsNonInteractivelyWithoutWaitingForInput() {
             assertEquals(38_140_000L, repository.regionPopulation("Caribbean").orElseThrow());
             assertEquals(1_277_558_000L, repository.countryPopulation("China").orElseThrow());
             assertEquals(19_978_543L, repository.districtPopulation("England").orElseThrow());
-            assertEquals(7_624_917L, repository.cityPopulation("London").orElseThrow());
+            assertEquals(7_285_000L, repository.cityPopulation("London, GBR").orElseThrow());
 
 
         }
     }
+    @Test
+      void cityPopulationDistinguishesCitiesWithIdenticalNames() throws Exception {
+      try (Connection connection = connect()) {
+        var repository = new PopulationRepository(connection);
+
+        // London, United Kingdom
+        assertEquals(7_285_000L,
+                repository.cityPopulation("London, GBR").orElseThrow());
+
+        // London, Canada
+        assertEquals(339_917L,
+                repository.cityPopulation("London, CAN").orElseThrow());
+
+        // A city name alone must not combine different cities.
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.cityPopulation("London"));
+
+        // A non-existent city should return an empty result.
+        assertTrue(repository.cityPopulation("NonexistentCity123").isEmpty());
+    }
+}
 
     @Test
     void languageReportReturnsFiveMajorLanguagesOrderedDescending() throws Exception {

@@ -74,7 +74,8 @@ public class ReportMenu {
             case 11, 16, 30 ->
                     filter = promptText(scanner, "Enter District name (e.g., California, England): ");
             case 31 ->
-                    filter = promptText(scanner, "Enter City name (e.g., London, Tokyo): ");
+                    filter = promptText(scanner,
+                            "Enter City name or City, CountryCode (e.g., London, GBR): ");
             default -> { }
         }
 
