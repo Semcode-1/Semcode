@@ -65,6 +65,20 @@ jobs:
       - name: Start and initialize the World database
         run: docker compose up --build --detach --wait --wait-timeout 180 mysql
 
+      # Temporary-table privileges are required by LanguageRepositoryIT.
+      # This CI-only grant does not permit modifying permanent tables.
+      - name: Grant temporary-table privileges for integration tests
+        run: |
+          docker compose exec -T mysql mysql \
+            -uroot \
+            -p"$MYSQL_ROOT_PASSWORD" \
+            -e "GRANT CREATE TEMPORARY TABLES ON world.* TO 'semuser'@'%';"
+
+          docker compose exec -T mysql mysql \
+            -usemuser \
+            -p"$DB_PASSWORD" \
+            -e "SHOW GRANTS FOR CURRENT_USER();"
+
       - name: Build and test with Maven
         run: mvn --batch-mode --no-transfer-progress clean verify
 
