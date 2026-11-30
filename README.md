@@ -149,9 +149,11 @@ The Maven verification process checks that the project compiles and passes both 
 
 A deployed database can be checked with `./scripts/smoke-test.sh`, which runs 25 integrity checks across the `country`, `city` and `countrylanguage` tables. The results are recorded in the [Deployment Guide](docs/DEPLOYMENT_GUIDE.md#4-verify-the-deployment).
 
-## Releases
+Automated testing is configured using JUnit 5. The project includes a test for application startup. Maven runs the tests as part of the verification build, and GitHub Actions checks the build and test results.
 
-The project has published the following releases:
+## Releases
+T
+he project has published the following releases:
 
 | Version | Release Date |
 |---|---|
