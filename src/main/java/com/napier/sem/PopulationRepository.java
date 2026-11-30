@@ -244,15 +244,60 @@ public class PopulationRepository {
         }
     }
     /** Report 31b: Total population of a city by Name (used by ReportMenu). */
-    public OptionalLong cityPopulation(String cityName) throws SQLException {
-        String sql = "SELECT SUM(Population) AS total FROM city WHERE Name = ?";
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            ReportParameters.city(statement, 1, cityName);
-            try (ResultSet results = statement.executeQuery()) {
-                results.next();
-                long total = results.getLong("total");
-                return results.wasNull() ? OptionalLong.empty() : OptionalLong.of(total);
+    public OptionalLong cityPopulation(String cityInput) throws SQLException {
+    if (cityInput == null || cityInput.isBlank()) {
+        throw new IllegalArgumentException("City name must not be blank");
+    }
+
+    String[] parts = cityInput.split(",", -1);
+
+    if (parts.length > 2) {
+        throw new IllegalArgumentException(
+                "Use CityName or CityName, CountryCode");
+    }
+
+    String cityName = parts[0].trim();
+
+    if (cityName.isEmpty()) {
+        throw new IllegalArgumentException("City name must not be blank");
+    }
+
+    String countryCode = parts.length == 2 ? parts[1].trim() : null;
+
+    if (parts.length == 2 && countryCode.isEmpty()) {
+        throw new IllegalArgumentException("Country code must not be blank");
+    }
+
+    String sql = countryCode == null
+            ? "SELECT Population FROM city WHERE Name = ?"
+            : "SELECT Population FROM city WHERE Name = ? AND CountryCode = ?";
+
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        statement.setString(1, cityName);
+
+        if (countryCode != null) {
+            statement.setString(2, countryCode);
+        }
+
+        try (ResultSet results = statement.executeQuery()) {
+            if (!results.next()) {
+                return OptionalLong.empty();
             }
+
+            long population = results.getLong("Population");
+
+            if (results.wasNull()) {
+                return OptionalLong.empty();
+            }
+
+            if (results.next()) {
+                throw new IllegalArgumentException(
+                        "Multiple cities match '" + cityInput
+                        + "'. Specify a unique city ID.");
+            }
+
+            return OptionalLong.of(population);
         }
     }
+}
 }

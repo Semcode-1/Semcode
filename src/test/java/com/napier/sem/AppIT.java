@@ -59,6 +59,33 @@ class AppIT {
     }
 
     @Test
+void report4RunsNonInteractivelyWithoutWaitingForInput() {
+    var output = new java.io.ByteArrayOutputStream();
+    var errors = new java.io.ByteArrayOutputStream();
+
+    // Simulate GitHub Actions running without keyboard input.
+    var noInput = new java.io.ByteArrayInputStream(new byte[0]);
+
+    int exitCode = App.run(
+            new String[]{"4", "", "5"},
+            System.getenv(),
+            noInput,
+            new java.io.PrintStream(output),
+            new java.io.PrintStream(errors)
+    );
+
+    // The application must complete successfully.
+    assertEquals(0, exitCode, errors.toString());
+
+    // Report 4 must execute and display its results.
+    assertTrue(output.toString().contains("Top 5 countries by population:"));
+    assertTrue(output.toString().contains("CHN | China"));
+
+    // The interactive menu must never be displayed.
+    assertFalse(output.toString().contains("Select a report"));
+}
+
+    @Test
     void applicationPrintsDatabaseReport() {
         var output = new java.io.ByteArrayOutputStream();
         var errors = new java.io.ByteArrayOutputStream();
@@ -197,11 +224,32 @@ class AppIT {
             assertEquals(38_140_000L, repository.regionPopulation("Caribbean").orElseThrow());
             assertEquals(1_277_558_000L, repository.countryPopulation("China").orElseThrow());
             assertEquals(19_978_543L, repository.districtPopulation("England").orElseThrow());
-            assertEquals(7_624_917L, repository.cityPopulation("London").orElseThrow());
+            assertEquals(7_285_000L, repository.cityPopulation("London, GBR").orElseThrow());
 
 
         }
     }
+    @Test
+      void cityPopulationDistinguishesCitiesWithIdenticalNames() throws Exception {
+      try (Connection connection = connect()) {
+        var repository = new PopulationRepository(connection);
+
+        // London, United Kingdom
+        assertEquals(7_285_000L,
+                repository.cityPopulation("London, GBR").orElseThrow());
+
+        // London, Canada
+        assertEquals(339_917L,
+                repository.cityPopulation("London, CAN").orElseThrow());
+
+        // A city name alone must not combine different cities.
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.cityPopulation("London"));
+
+        // A non-existent city should return an empty result.
+        assertTrue(repository.cityPopulation("NonexistentCity123").isEmpty());
+    }
+}
 
     @Test
     void languageReportReturnsFiveMajorLanguagesOrderedDescending() throws Exception {
