@@ -32,7 +32,11 @@ jobs:
   build:
     name: Build JAR and Docker image
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # Codecov verifies this GitHub job without a stored upload token.
 
     env:
       COMPOSE_PROJECT_NAME: semcode-ci
@@ -42,9 +46,9 @@ jobs:
       DB_USER: semuser
       DB_PASSWORD: ci_test_password
       MYSQL_ROOT_PASSWORD: ci_root_password
-      REPORT_NUMBER: '4'
-      FILTER_VALUE: ''
-      TOP_N: '5'
+      REPORT_NUMBER: ${{ inputs.report_number || '4' }}
+      FILTER_VALUE: ${{ inputs.filter_value || '' }}
+      TOP_N: ${{ inputs.top_n || '5' }}
 
     steps:
       - name: Check out source
@@ -64,25 +68,82 @@ jobs:
       - name: Build and test with Maven
         run: mvn --batch-mode --no-transfer-progress clean verify
 
+      - name: Verify JaCoCo report files
+        run: |
+          test -s target/site/jacoco/index.html
+          test -s target/site/jacoco/jacoco.csv
+          test -s target/site/jacoco/jacoco.xml
+
+      - name: Generate JaCoCo coverage badge
+        uses: cicirello/jacoco-badge-generator@3bbf7f5f44bbe1e64d7d703b09f8f16abd4164e2 # v2
+        with:
+          jacoco-csv-file: target/site/jacoco/jacoco.csv
+          badges-directory: target/site/jacoco/badges
+          generate-coverage-badge: true
+          generate-branches-badge: true
+
+      - name: Save JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jacoco-coverage-report
+          path: target/site/jacoco/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload combined coverage to Codecov
+        uses: codecov/codecov-action@f9fe539f5290016afa014f8ef31597d3a61c2dea # v7
+        with:
+          use_oidc: true
+          files: target/site/jacoco/jacoco.xml
+          disable_search: true
+          fail_ci_if_error: true
+
       - name: Run the executable JAR against MySQL
         timeout-minutes: 1
         run: java -jar target/semcode.jar 4 "" 5
+
+      - name: Verify the language report from the JAR
+        timeout-minutes: 1
+        run: |
+          java -jar target/semcode.jar 32 "" 5 | tee target/report-32-jar.txt
+          ./scripts/verify-language-report.sh target/report-32-jar.txt
 
       - name: Run custom selected report (Manual GitHub Dispatch)
         if: github.event_name == 'workflow_dispatch'
         timeout-minutes: 1
         run: |
           java -jar target/semcode.jar \
-            "${{ github.event.inputs.report_number }}" \
-            "${{ github.event.inputs.filter_value }}" \
-            "${{ github.event.inputs.top_n }}"
+            "$REPORT_NUMBER" "$FILTER_VALUE" "$TOP_N"
 
       - name: Build the Docker image from source
         run: docker compose build app
 
       - name: Run the application and MySQL with Compose
         timeout-minutes: 4
-        run: docker compose up --no-build --abort-on-container-exit --exit-code-from app
+        run: |
+          docker compose up --no-build --abort-on-container-exit --exit-code-from app
+          docker compose logs --no-color --no-log-prefix app > target/report-compose.txt
+          if [ "$REPORT_NUMBER" = "32" ]; then
+            ./scripts/verify-language-report.sh target/report-compose.txt
+          fi
+
+      - name: Verify the language report with Compose
+        if: env.REPORT_NUMBER != '32'
+        timeout-minutes: 4
+        run: |
+          REPORT_NUMBER=32 FILTER_VALUE='' TOP_N=5 docker compose up --no-build --abort-on-container-exit --exit-code-from app
+          docker compose logs --no-color --no-log-prefix app > target/report-32-compose.txt
+          ./scripts/verify-language-report.sh target/report-32-compose.txt
+
+      - name: Save report execution evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-execution-evidence
+          path: target/report-*.txt
+          if-no-files-found: warn
+          retention-days: 14
 
       # Only trusted pushes to develop publish an image; pull requests do not.
       - name: Log in to GitHub Container Registry
@@ -169,7 +230,10 @@ jobs:
 
       - name: Deploy and verify database report
         timeout-minutes: 4
-        run: docker compose up --no-build --abort-on-container-exit --exit-code-from app
+        run: |
+          docker compose up --no-build --abort-on-container-exit --exit-code-from app
+          mkdir -p target
+          docker compose logs --no-color --no-log-prefix app > target/report-compose.txt
 
       - name: Show deployment logs
         if: always()
