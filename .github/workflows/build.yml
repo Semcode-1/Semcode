@@ -46,7 +46,7 @@ jobs:
       DB_USER: semuser
       DB_PASSWORD: ci_test_password
       MYSQL_ROOT_PASSWORD: ci_root_password
-      REPORT_NUMBER: ${{ inputs.report_number || '32' }}
+      REPORT_NUMBER: ${{ inputs.report_number || '4' }}
       FILTER_VALUE: ${{ inputs.filter_value || '' }}
       TOP_N: ${{ inputs.top_n || '5' }}
 
@@ -103,6 +103,10 @@ jobs:
 
       - name: Run the executable JAR against MySQL
         timeout-minutes: 1
+        run: java -jar target/semcode.jar 4 "" 5
+
+      - name: Verify the language report from the JAR
+        timeout-minutes: 1
         run: |
           java -jar target/semcode.jar 32 "" 5 | tee target/report-32-jar.txt
           ./scripts/verify-language-report.sh target/report-32-jar.txt
@@ -125,6 +129,14 @@ jobs:
           if [ "$REPORT_NUMBER" = "32" ]; then
             ./scripts/verify-language-report.sh target/report-compose.txt
           fi
+
+      - name: Verify the language report with Compose
+        if: env.REPORT_NUMBER != '32'
+        timeout-minutes: 4
+        run: |
+          REPORT_NUMBER=32 FILTER_VALUE='' TOP_N=5 docker compose up --no-build --abort-on-container-exit --exit-code-from app
+          docker compose logs --no-color --no-log-prefix app > target/report-32-compose.txt
+          ./scripts/verify-language-report.sh target/report-32-compose.txt
 
       - name: Save report execution evidence
         if: always()
@@ -191,7 +203,7 @@ jobs:
     env:
       # Every deployment verifies a fresh database without touching another run.
       COMPOSE_PROJECT_NAME: semcode-deploy-${{ github.run_id }}-${{ github.run_attempt }}
-      REPORT_NUMBER: '32'
+      REPORT_NUMBER: '4'
       FILTER_VALUE: ''
       TOP_N: '5'
     steps:
@@ -223,8 +235,7 @@ jobs:
         run: |
           docker compose up --no-build --abort-on-container-exit --exit-code-from app
           mkdir -p target
-          docker compose logs --no-color --no-log-prefix app > target/report-32-compose.txt
-          ./scripts/verify-language-report.sh target/report-32-compose.txt
+          docker compose logs --no-color --no-log-prefix app > target/report-compose.txt
 
       - name: Show deployment logs
         if: always()
