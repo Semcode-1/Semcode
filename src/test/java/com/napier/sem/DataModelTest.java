@@ -13,52 +13,78 @@ class DataModelTest {
     @Test
     void testCountryModel() {
         Country country = new Country(
-            "ATG", "Antigua and Barbuda", "North America",
-            "Caribbean", 100000
+                "ATG",
+                "Antigua and Barbuda",
+                "North America",
+                "Caribbean",
+                100000L,
+                "Saint John's"
         );
 
-        assertEquals("ATG", country.getCode());
-        assertEquals("Antigua and Barbuda", country.getName());
-        assertEquals(100000, country.getPopulation());
+        assertEquals("ATG", country.code());
+        assertEquals("Antigua and Barbuda", country.name());
+        assertEquals(100000L, country.population());
+        assertEquals("Saint John's", country.capital());
     }
 
     @Test
     void testCityModel() {
-        City city = new City(1, "St John's", "ATG", "Saint John", 22000);
+        City city = new City(
+                "St John's",
+                "ATG",
+                "Antigua and Barbuda",
+                "Saint John",
+                22000L
+        );
 
-        assertEquals(1, city.getId());
-        assertEquals("St John's", city.getName());
-        assertEquals("ATG", city.getCountryCode());
-        assertEquals(22000, city.getPopulation());
+        assertEquals("St John's", city.name());
+        assertEquals("ATG", city.countryCode());
+        assertEquals("Antigua and Barbuda", city.country());
+        assertEquals("Saint John", city.district());
+        assertEquals(22000L, city.population());
     }
 
     @Test
     void testLanguageModel() {
         Language language = new Language(
-            "ATG", "English", true, new BigDecimal("95.7")
+                "ATG",
+                "English",
+                true,
+                new BigDecimal("95.7")
         );
 
         assertEquals("English", language.getLanguage());
         assertTrue(language.isOfficial());
-        assertEquals(0, new BigDecimal("95.7").compareTo(
-            language.getPercentage()
-        ));
+        assertEquals(
+                0,
+                new BigDecimal("95.7").compareTo(language.getPercentage())
+        );
     }
 
     @Test
     void testPopulationReport() {
-        PopulationReport report = new PopulationReport("Population Report");
+        PopulationReport report = PopulationReport.create(
+                "Antigua and Barbuda",
+                100000L,
+                22000L
+        );
 
-        report.addHeader("Country");
-        report.addHeader("Population");
-        report.addRow(List.of("Antigua and Barbuda", "100000"));
+        assertEquals("Antigua and Barbuda", report.name());
+        assertEquals(100000L, report.totalPopulation());
+        assertEquals(22000L, report.cityPopulation());
+        assertEquals(78000L, report.nonCityPopulation());
 
-        assertEquals("Population Report", report.getTitle());
-        assertEquals(2, report.getHeaders().size());
-        assertEquals(1, report.getRows().size());
+        assertEquals(22.0, report.cityPercentage(), 0.001);
+        assertEquals(78.0, report.nonCityPercentage(), 0.001);
 
-        assertThrows(IllegalArgumentException.class,
-            () -> report.addRow(List.of("Invalid")));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PopulationReport.create(
+                        "Invalid",
+                        100000L,
+                        150000L
+                )
+        );
     }
 
     @Test
@@ -70,8 +96,8 @@ class DataModelTest {
             System.setOut(new PrintStream(output));
 
             ConsoleTablePrinter.print(
-                List.of("Country", "Population"),
-                List.of(List.of("Antigua", "100000"))
+                    List.of("Country", "Population"),
+                    List.of(List.of("Antigua", "100000"))
             );
         } finally {
             System.setOut(original);
